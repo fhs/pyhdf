@@ -73,3 +73,60 @@ jobs:
             pip install -e .
             pytest
             python examples/runall.py
+
+    hdf4-4-4:
+        name: Test with HDF4 4.4.0 (${{ matrix.link }})
+        runs-on: ubuntu-latest
+        defaults:
+          run:
+            shell: bash
+        strategy:
+          fail-fast: false
+          matrix:
+            link: [pkg-config, dirs, static]
+        env:
+          HDF4_VERSION: 4.4.0
+          HDF4_SHA256: f69afb6362529c606f05fb4c95279316497c68bea9ed7794683b31544163e286
+          HDF4: /opt/hdf4
+
+        steps:
+        - uses: actions/checkout@v7
+
+        - name: Install Python
+          uses: actions/setup-python@v6
+          with:
+            python-version: "3.13"
+
+        - name: Build HDF4 ${{ env.HDF4_VERSION }}
+          run: |
+            sudo apt-get install -y cmake libjpeg-dev zlib1g-dev pkg-config
+            cd /tmp
+            curl -fsSLO https://github.com/HDFGroup/hdf4/releases/download/hdf$HDF4_VERSION/hdf$HDF4_VERSION.tar.gz
+            echo "$HDF4_SHA256  hdf$HDF4_VERSION.tar.gz" | sha256sum -c
+            tar -xzf hdf$HDF4_VERSION.tar.gz
+            shared=ON; [ "${{ matrix.link }}" = static ] && shared=OFF
+            cmake -S hdf$HDF4_VERSION -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=$HDF4 \
+              -DBUILD_SHARED_LIBS=$shared -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DBUILD_TESTING=OFF -DHDF4_BUILD_EXAMPLES=OFF -DHDF4_BUILD_TOOLS=OFF
+            cmake --build build -j4
+            sudo cmake --install build
+
+        - name: Point the build at HDF4
+          run: |
+            case "${{ matrix.link }}" in
+              pkg-config|static) echo "PKG_CONFIG_PATH=$HDF4/lib/pkgconfig" >> $GITHUB_ENV ;;
+              dirs) echo "INCLUDE_DIRS=$HDF4/include" >> $GITHUB_ENV
+                    echo "LIBRARY_DIRS=$HDF4/lib" >> $GITHUB_ENV ;;
+            esac
+            echo "LD_LIBRARY_PATH=$HDF4/lib" >> $GITHUB_ENV
+
+        - name: Install requirements
+          run: |
+            python -m pip install -U pip
+            python -m pip install numpy pytest
+
+        - name: Run tests
+          run: |
+            pip install -e .
+            python -c "from pyhdf.HDF import getlibversion; v = getlibversion(); print(v); assert v[:2] == (4, 4)"
+            pytest
+            python examples/runall.py

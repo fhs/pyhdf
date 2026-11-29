@@ -199,6 +199,19 @@ extern void _HEprint(void);
 %init %{
   /* Init numpy. Mandatory, otherwise the extension will bomb. */
   import_array1(-1);
+
+  /* Refuse an HDF4 library other than the one pyhdf was compiled against. */
+  {
+    uint32 major_v, minor_v, release;
+    char info[LIBVSTR_LEN + 1];
+    if (Hgetlibversion(&major_v, &minor_v, &release, info) == SUCCEED &&
+        (major_v != LIBVER_MAJOR || minor_v != LIBVER_MINOR)) {
+      PyErr_Format(PyExc_ImportError,
+                   "pyhdf was compiled against HDF4 %d.%d but HDF4 %u.%u.%u is loaded; rebuild pyhdf",
+                   LIBVER_MAJOR, LIBVER_MINOR, (unsigned)major_v, (unsigned)minor_v, (unsigned)release);
+      return -1;
+    }
+  }
   %}
 
 
@@ -911,18 +924,53 @@ extern int32  Vattach(int32 file_id,
 
 extern int32 Vdetach(int32 vgroup_id);
 
-%cstring_bounded_output(char *name, CHAR_BUFFER_SIZE);
+/*
+ * HDF4 4.4 added a buffer size argument to Vgetname and Vgetclass.
+ * Wrap the three-argument form, and give older versions an adapter.
+ */
+%{
+#include "hfile.h"   /* LIBVER_MAJOR, LIBVER_MINOR */
+#if !(LIBVER_MAJOR > 4 || (LIBVER_MAJOR == 4 && LIBVER_MINOR >= 4))
+static int32 pyhdf_Vgetname(int32 vgroup_id, char *name, size_t *buf_size)
+{
+    (void)buf_size;
+    return Vgetname(vgroup_id, name);
+}
+
+static int32 pyhdf_Vgetclass(int32 vgroup_id, char *name, size_t *buf_size)
+{
+    (void)buf_size;
+    return Vgetclass(vgroup_id, name);
+}
+
+#define Vgetname pyhdf_Vgetname
+#define Vgetclass pyhdf_Vgetclass
+#endif
+%}
+
+/* Like %cstring_bounded_output, with buf_size set to the buffer's size. */
+%typemap(in, noblock=1, numinputs=0) (char *name, size_t *buf_size)
+    (char temp[CHAR_BUFFER_SIZE + 1], size_t size) {
+  size = sizeof(temp);
+  $1 = temp;
+  $2 = &size;
+}
+%typemap(argout, noblock=1, fragment="SWIG_FromCharPtr") (char *name, size_t *buf_size) {
+  $1[CHAR_BUFFER_SIZE] = 0;
+  %append_output(SWIG_FromCharPtr($1));
+}
+
 extern int32 Vgetname(int32 vgroup_id,
-                      char *name);
-%clear char *name;
+                      char *name,
+                      size_t *buf_size);
 
 extern int32 Vsetname(int32 vgroup_id,
                       const char *vgroup_name);
 
-%cstring_bounded_output(char *name, CHAR_BUFFER_SIZE);
 extern int32 Vgetclass(int32 vgroup_id,
-                       char *name);
-%clear char *name;
+                       char *name,
+                       size_t *buf_size);
+%clear (char *name, size_t *buf_size);
 
 extern int32 Vsetclass(int32 vgroup_id,
                        const char *vgroup_class);

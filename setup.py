@@ -59,6 +59,71 @@ msg = (
     "in the INSTALL file."
 )
 
+for p in include_dirs + library_dirs:
+    if not path.exists(p):
+        print("\n******\n%s not found\n******\n\n" % p)
+        raise RuntimeError(msg)
+
+def _has_lib(name, libdirs, exts=(".so", ".dylib", ".a", ".lib")):
+    for d in libdirs:
+        for ext in exts:
+            f = name + ext if ext == ".lib" else "lib" + name + ext
+            if path.exists(path.join(d, f)):
+                return True
+    return False
+
+
+# The HDF4 core library is libdf in autotools builds and libhdf in
+# CMake builds; HDF4 4.3 and later also have no separate xdr library.
+# Use what is installed, looking in LIBRARY_DIRS first.  Prefer libhdf:
+# a directory with both has had a CMake install over an older one.
+def _hdf4_core_lib(libdirs, default):
+    dirs = libdirs + ["/usr/local/lib", "/opt/homebrew/lib", "/usr/lib64", "/usr/lib"]
+    for d in dirs:
+        for name in ("hdf", "df"):
+            if _has_lib(name, [d]):
+                return name
+    return default
+
+
+def _same_dirs(given, found):
+    return not given or set(map(path.realpath, given)) & set(map(path.realpath, found))
+
+
+# CMake builds of HDF4 4.3 and later install hdf.pc; older versions
+# do not.  Use it only if it describes the INCLUDE_DIRS and
+# LIBRARY_DIRS installation, so headers and libraries match.
+def _pkgconfig_hdf4(incdirs, libdirs):
+    try:
+        import pkgconfig
+        if not pkgconfig.exists("hdf"):
+            return None
+        flags = pkgconfig.parse("hdf")
+    except Exception:  # no pkgconfig module or no pkg-config program
+        return None
+    if _same_dirs(incdirs, flags["include_dirs"]) and _same_dirs(libdirs, flags["library_dirs"]):
+        return flags
+    return None
+
+
+hdf4_pc = _pkgconfig_hdf4(include_dirs, library_dirs)
+if hdf4_pc:
+    # 4.4's hdf.pc lists -lhdf before -lmfhdf (wrong for static linking),
+    # and a static-only build lists neither outside Libs.private.
+    libraries = sorted(hdf4_pc["libraries"], key=lambda lib: lib != "mfhdf")
+    if "mfhdf" not in libraries:
+        libraries = ["mfhdf", "hdf"]
+    include_dirs = include_dirs or list(hdf4_pc["include_dirs"])
+    library_dirs = library_dirs or list(hdf4_pc["library_dirs"])
+elif sys.platform == "win32":
+    libraries = ["mfhdf", "hdf"]
+    if not library_dirs or _has_lib("xdr", library_dirs):
+        libraries.append("xdr")
+elif _use_hdf4alt(library_dirs):
+    libraries = ["mfhdfalt", "dfalt"]
+else:
+    libraries = ["mfhdf", _hdf4_core_lib(library_dirs, "df")]
+
 if sys.platform.startswith("linux"):
     # libhdf4 header files on most linux distributations
     # (e.g. Debian/Ubuntu, CentOS) are stored in /usr/include/hdf
@@ -66,30 +131,20 @@ if sys.platform.startswith("linux"):
     if not include_dirs and os.path.exists(d):
         include_dirs.append(d)
 
-for p in include_dirs + library_dirs:
-    if not path.exists(p):
-        print("\n******\n%s not found\n******\n\n" % p)
-        raise RuntimeError(msg)
-
-if sys.platform == "win32":
-    libraries = ["mfhdf", "hdf", "xdr"]
-elif _use_hdf4alt(library_dirs):
-    libraries = ["mfhdfalt", "dfalt"]
-else:
-    libraries = ["mfhdf", "df"]
-
+# Name HDF4's own dependencies unless pkg-config found shared libraries,
+# which carry them.  (4.4's hdf.pc Libs.private is unusable.)
+link_deps = not (hdf4_pc and (sys.platform == "win32" or
+                              _has_lib("mfhdf", library_dirs, (".so", ".dylib"))))
 if szip_installed:
     extra_compile_args = []
-    if sys.platform == "win32":
-        libraries += ["szlib"]
-    else:
-        libraries += ["sz"]
+    if link_deps:
+        libraries += ["szlib"] if sys.platform == "win32" else ["sz"]
 else:
     extra_compile_args = ["-DNOSZIP"]
+if link_deps:
+    libraries += ["jpeg", "zlib"] if sys.platform == "win32" else ["jpeg", "z"]
 if sys.platform == "win32":
-    libraries += ["jpeg", "zlib", "ws2_32"]
-else:
-    libraries += ["jpeg", "z"]
+    libraries += ["ws2_32"]
 
 if not compress:
     extra_compile_args += ["-DNOCOMPRESS"]
