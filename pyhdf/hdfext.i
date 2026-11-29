@@ -619,6 +619,7 @@ static int32 _SDgetcompress(int32 sds_id, int32 *comp_type, int32 *value,
     comp_coder_t coder_type;
     int32 status;
 
+    *value = *v2 = *v3 = *v4 = *v5 = 0;
 #ifdef NOCOMPRESS
     status = -1;
 #else
@@ -655,6 +656,7 @@ static int32 _SDsetcompress(int32 sds_id, int32 comp_type, int32 value,
     comp_info c_info;
     int32 status;
 
+    memset(&c_info, 0, sizeof(c_info));
 #ifdef NOCOMPRESS
     status = -1;
 #else
@@ -673,6 +675,10 @@ static int32 _SDsetcompress(int32 sds_id, int32 comp_type, int32 value,
             c_info.szip.options_mask = value;
             c_info.szip.pixels_per_block = v2;
             break;
+#else
+        case COMP_CODE_SZIP:
+            /* Built without SZIP: don't pass the library empty SZIP parameters. */
+            return -1;
 #endif
         }
     status = SDsetcompress(sds_id, comp_type, &c_info);
