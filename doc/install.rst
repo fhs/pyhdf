@@ -79,7 +79,21 @@ Installing from the source archive
    libraries were installed there.  You may need to install the devel
    versions of these packages to get the statically-linked libraries
    if your HDF binary is statically linked.
-   
+
+   HDF4 4.3 and later, built with CMake, install a pkg-config file
+   ``hdf.pc``. If the ``pkgconfig`` Python module and ``pkg-config`` are
+   available, the installation script uses ``hdf.pc`` when it describes the
+   same installation as ``INCLUDE_DIRS`` and ``LIBRARY_DIRS`` (or when those
+   are not set); point ``PKG_CONFIG_PATH`` at its directory if needed.
+   Otherwise it links ``libhdf`` (CMake builds) or ``libdf`` (autotools
+   builds), whichever it finds.
+
+   Headers and libraries must come from the same HDF4 version: pyhdf refuses
+   to import if the HDF4 library it loads is not the version it was compiled
+   against. Inside a conda environment that has its own ``hdf4`` package,
+   Python's build flags add that environment's ``include`` and ``lib``
+   directories, so building there against a different HDF4 is not reliable.
+
    If you are using the binary HDF4 library available from the HDF4 site, you
    must also have szlib installed. Then, you will also need to set ``SZIP``::
 

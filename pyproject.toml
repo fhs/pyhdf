@@ -3,6 +3,7 @@ requires = [
 	"setuptools",
 	"setuptools-scm",
 	"numpy",
+	"pkgconfig",
 ]
 build-backend = "setuptools.build_meta"
 

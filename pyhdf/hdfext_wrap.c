@@ -3452,12 +3452,13 @@ SWIG_Python_NonDynamicSetAttr(PyObject *obj, PyObject *name, PyObject *value) {
 #define SWIGTYPE_p_p_void swig_types[12]
 #define SWIGTYPE_p_short swig_types[13]
 #define SWIGTYPE_p_signed_char swig_types[14]
-#define SWIGTYPE_p_unsigned_char swig_types[15]
-#define SWIGTYPE_p_unsigned_int swig_types[16]
-#define SWIGTYPE_p_unsigned_short swig_types[17]
-#define SWIGTYPE_p_void swig_types[18]
-static swig_type_info *swig_types[20];
-static swig_module_info swig_module = {swig_types, 19, 0, 0, 0, 0};
+#define SWIGTYPE_p_size_t swig_types[15]
+#define SWIGTYPE_p_unsigned_char swig_types[16]
+#define SWIGTYPE_p_unsigned_int swig_types[17]
+#define SWIGTYPE_p_unsigned_short swig_types[18]
+#define SWIGTYPE_p_void swig_types[19]
+static swig_type_info *swig_types[21];
+static swig_module_info swig_module = {swig_types, 20, 0, 0, 0, 0};
 #define SWIG_TypeQuery(name) SWIG_TypeQueryModule(&swig_module, &swig_module, name)
 #define SWIG_MangledTypeQuery(name) SWIG_MangledTypeQueryModule(&swig_module, &swig_module, name)
 
@@ -4622,6 +4623,25 @@ static int32 _SDsetcompress(int32 sds_id, int32 comp_type, int32 value,
 #endif
     return status;
     }
+
+
+#include "hfile.h"   /* LIBVER_MAJOR, LIBVER_MINOR */
+#if !(LIBVER_MAJOR > 4 || (LIBVER_MAJOR == 4 && LIBVER_MINOR >= 4))
+static int32 pyhdf_Vgetname(int32 vgroup_id, char *name, size_t *buf_size)
+{
+    (void)buf_size;
+    return Vgetname(vgroup_id, name);
+}
+
+static int32 pyhdf_Vgetclass(int32 vgroup_id, char *name, size_t *buf_size)
+{
+    (void)buf_size;
+    return Vgetclass(vgroup_id, name);
+}
+
+#define Vgetname pyhdf_Vgetname
+#define Vgetclass pyhdf_Vgetclass
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -9642,13 +9662,17 @@ SWIGINTERN PyObject *_wrap_Vgetname(PyObject *self, PyObject *args) {
   PyObject *resultobj = 0;
   int32 arg1 ;
   char *arg2 = 0 ;
+  size_t *arg3 = 0 ;
   int val1 ;
   int ecode1 = 0 ;
   char temp2[4096+1] ;
+  size_t size2 ;
   PyObject *swig_obj[1] ;
   int32 result;
   
-  arg2 = (char *) temp2;
+  size2 = sizeof(temp2);
+  arg2 = temp2;
+  arg3 = &size2;
   (void)self;
   if (!args) SWIG_fail;
   swig_obj[0] = args;
@@ -9657,9 +9681,9 @@ SWIGINTERN PyObject *_wrap_Vgetname(PyObject *self, PyObject *args) {
     SWIG_exception_fail(SWIG_ArgError(ecode1), "in method '" "Vgetname" "', argument " "1"" of type '" "int32""'");
   } 
   arg1 = (int32)(val1);
-  result = (int32)Vgetname(arg1,arg2);
+  result = (int32)Vgetname(arg1,arg2,arg3);
   resultobj = SWIG_From_int((int)(result));
-  arg2[4096] = 0;  
+  arg2[4096] = 0;
   resultobj = SWIG_Python_AppendOutput(resultobj, SWIG_FromCharPtr(arg2), 0);
   return resultobj;
 fail:
@@ -9705,13 +9729,17 @@ SWIGINTERN PyObject *_wrap_Vgetclass(PyObject *self, PyObject *args) {
   PyObject *resultobj = 0;
   int32 arg1 ;
   char *arg2 = 0 ;
+  size_t *arg3 = 0 ;
   int val1 ;
   int ecode1 = 0 ;
   char temp2[4096+1] ;
+  size_t size2 ;
   PyObject *swig_obj[1] ;
   int32 result;
   
-  arg2 = (char *) temp2;
+  size2 = sizeof(temp2);
+  arg2 = temp2;
+  arg3 = &size2;
   (void)self;
   if (!args) SWIG_fail;
   swig_obj[0] = args;
@@ -9720,9 +9748,9 @@ SWIGINTERN PyObject *_wrap_Vgetclass(PyObject *self, PyObject *args) {
     SWIG_exception_fail(SWIG_ArgError(ecode1), "in method '" "Vgetclass" "', argument " "1"" of type '" "int32""'");
   } 
   arg1 = (int32)(val1);
-  result = (int32)Vgetclass(arg1,arg2);
+  result = (int32)Vgetclass(arg1,arg2,arg3);
   resultobj = SWIG_From_int((int)(result));
-  arg2[4096] = 0;  
+  arg2[4096] = 0;
   resultobj = SWIG_Python_AppendOutput(resultobj, SWIG_FromCharPtr(arg2), 0);
   return resultobj;
 fail:
@@ -10771,6 +10799,7 @@ static swig_type_info _swigt__p_int = {"_p_int", "int32 *|intn *|uint32 *|int *"
 static swig_type_info _swigt__p_p_void = {"_p_p_void", "void **", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_short = {"_p_short", "int16 *|short *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_signed_char = {"_p_signed_char", "signed char *", 0, 0, (void*)0, 0};
+static swig_type_info _swigt__p_size_t = {"_p_size_t", "size_t *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_unsigned_char = {"_p_unsigned_char", "uint8 *|unsigned char *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_unsigned_int = {"_p_unsigned_int", "unsigned int *", 0, 0, (void*)0, 0};
 static swig_type_info _swigt__p_unsigned_short = {"_p_unsigned_short", "unsigned short *", 0, 0, (void*)0, 0};
@@ -10792,6 +10821,7 @@ static swig_type_info *swig_type_initial[] = {
   &_swigt__p_p_void,
   &_swigt__p_short,
   &_swigt__p_signed_char,
+  &_swigt__p_size_t,
   &_swigt__p_unsigned_char,
   &_swigt__p_unsigned_int,
   &_swigt__p_unsigned_short,
@@ -10813,6 +10843,7 @@ static swig_cast_info _swigc__p_int[] = {  {&_swigt__p_int, 0, 0, 0},  {&_swigt_
 static swig_cast_info _swigc__p_p_void[] = {  {&_swigt__p_p_void, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_short[] = {  {&_swigt__p_short, 0, 0, 0},  {&_swigt__p_array_int16, _p_array_int16To_p_short, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_signed_char[] = {  {&_swigt__p_signed_char, 0, 0, 0},  {&_swigt__p_array_int8, _p_array_int8To_p_signed_char, 0, 0},{0, 0, 0, 0}};
+static swig_cast_info _swigc__p_size_t[] = {  {&_swigt__p_size_t, 0, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_unsigned_char[] = {  {&_swigt__p_unsigned_char, 0, 0, 0},  {&_swigt__p_array_byte, _p_array_byteTo_p_unsigned_char, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_unsigned_int[] = {  {&_swigt__p_unsigned_int, 0, 0, 0},  {&_swigt__p_array_uint32, _p_array_uint32To_p_unsigned_int, 0, 0},{0, 0, 0, 0}};
 static swig_cast_info _swigc__p_unsigned_short[] = {  {&_swigt__p_unsigned_short, 0, 0, 0},  {&_swigt__p_array_uint16, _p_array_uint16To_p_unsigned_short, 0, 0},{0, 0, 0, 0}};
@@ -10834,6 +10865,7 @@ static swig_cast_info *swig_cast_initial[] = {
   _swigc__p_p_void,
   _swigc__p_short,
   _swigc__p_signed_char,
+  _swigc__p_size_t,
   _swigc__p_unsigned_char,
   _swigc__p_unsigned_int,
   _swigc__p_unsigned_short,
@@ -11548,6 +11580,19 @@ SWIGINTERN int SWIG_mod_exec(PyObject *m) {
   
   /* Init numpy. Mandatory, otherwise the extension will bomb. */
   import_array1(-1);
+  
+  /* Refuse an HDF4 library other than the one pyhdf was compiled against. */
+  {
+    uint32 major_v, minor_v, release;
+    char info[LIBVSTR_LEN + 1];
+    if (Hgetlibversion(&major_v, &minor_v, &release, info) == SUCCEED &&
+      (major_v != LIBVER_MAJOR || minor_v != LIBVER_MINOR)) {
+      PyErr_Format(PyExc_ImportError,
+        "pyhdf was compiled against HDF4 %d.%d but HDF4 %u.%u.%u is loaded; rebuild pyhdf",
+        LIBVER_MAJOR, LIBVER_MINOR, (unsigned)major_v, (unsigned)minor_v, (unsigned)release);
+      return -1;
+    }
+  }
   
   return 0;
 }
